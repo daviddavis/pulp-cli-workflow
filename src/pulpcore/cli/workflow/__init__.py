@@ -15,9 +15,19 @@ from pulp_cli.generic import (
 )
 
 from pulp_glue.common.i18n import get_translation
-from pulp_glue.workflow.context import PulpWorkflowContext, PulpWorkflowRunContext
+from pulp_glue.workflow.context import (
+    PulpCallbackServiceContext,
+    PulpWorkflowContext,
+    PulpWorkflowRunContext,
+)
 
-from pulpcore.cli.workflow.workflow import cancel, create, run_cancel
+from pulpcore.cli.workflow.workflow import (
+    callback_add,
+    callback_remove,
+    cancel,
+    create,
+    run_cancel,
+)
 
 translation = get_translation(__package__)
 _ = translation.gettext
@@ -64,6 +74,29 @@ def run_group(ctx: click.Context, pulp_ctx: PulpCLIContext, /) -> None:
     ctx.obj = PulpWorkflowRunContext(pulp_ctx)
 
 
+@pulp_group(name="callback-service")
+@pass_pulp_context
+@click.pass_context
+def callback_service_group(ctx: click.Context, pulp_ctx: PulpCLIContext, /) -> None:
+    """Browse callback services.
+
+    Callback services are added and removed by an administrator with the
+    add-callback-service and remove-callback-service pulpcore-manager commands.
+    """
+    ctx.obj = PulpCallbackServiceContext(pulp_ctx)
+
+
+@pulp_group(name="callback")
+def callback_group() -> None:
+    """Attach or detach callbacks on an existing workflow."""
+
+
+callback_service_group.add_command(list_command(decorators=[click.option("--name")]))
+callback_service_group.add_command(show_command(decorators=lookup_options))
+
+callback_group.add_command(callback_add)
+callback_group.add_command(callback_remove)
+
 run_group.add_command(list_command(decorators=run_filter_options))
 run_group.add_command(show_command(decorators=run_lookup_options))
 run_group.add_command(run_cancel)
@@ -76,4 +109,6 @@ def mount(main: click.Group, **kwargs: t.Any) -> None:
     workflow_group.add_command(create)
     workflow_group.add_command(cancel)
     workflow_group.add_command(run_group)
+    workflow_group.add_command(callback_group)
+    workflow_group.add_command(callback_service_group)
     main.add_command(workflow_group)

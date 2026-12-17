@@ -29,9 +29,56 @@ class PulpWorkflowContext(PulpEntityContext):
             body={"state": "canceled"},
         )
 
+    def add_callback(self, callback_service_href: str, callback_type: str) -> t.Any:
+        """Attach a callback service to this workflow for a lifecycle event (runs as a task)."""
+        self.pulp_ctx.needs_plugin(
+            PluginRequirement(
+                "workflow",
+                specifier=">=0.5.0.dev",
+                feature=_("attaching callbacks to existing workflows"),
+            )
+        )
+        return self.call(
+            "add_callback",
+            parameters={self.HREF: self.pulp_href},
+            body={"callback_service": callback_service_href, "callback_type": callback_type},
+        )
+
+    def remove_callback(self, callback_service_href: str, callback_type: str) -> t.Any:
+        """Detach a callback service from this workflow (runs as a task)."""
+        self.pulp_ctx.needs_plugin(
+            PluginRequirement(
+                "workflow",
+                specifier=">=0.5.0.dev",
+                feature=_("detaching callbacks from existing workflows"),
+            )
+        )
+        return self.call(
+            "remove_callback",
+            parameters={self.HREF: self.pulp_href},
+            body={"callback_service": callback_service_href, "callback_type": callback_type},
+        )
+
     def preprocess_entity(self, body: EntityDefinition, partial: bool = False) -> EntityDefinition:
         body = super().preprocess_entity(body, partial=partial)
         return body
+
+
+class PulpCallbackServiceContext(PulpEntityContext):
+    """Read-only access to callback services.
+
+    Callback services run executables on the worker host, so they can only be added and removed
+    by an administrator with the ``add-callback-service`` and ``remove-callback-service``
+    management commands. The API (and therefore this context) exposes them read-only.
+    """
+
+    ENTITY = _("callback service")
+    ENTITIES = _("callback services")
+    HREF = "workflow_callback_service_href"
+    HREF_PATTERN = r"workflow/callback-services/[^/]+/"
+    ID_PREFIX = "workflow_callback_services"
+    NEEDS_PLUGINS = [PluginRequirement("workflow")]
+    NULLABLES: t.ClassVar[set[str]] = set()
 
 
 class PulpWorkflowRunContext(PulpEntityContext):

@@ -12,6 +12,13 @@ pulp workflow create --name <name> --task '<json>' --dispatch-interval '1 00:00:
 pulp workflow cancel --name <name>
 pulp workflow label set --name <name> --key <key> --value <value>
 
+# Callbacks
+pulp workflow callback-service list
+pulp workflow callback-service show --name <service>
+pulp workflow create --name <name> --task '<json>' --callback <service>:finished
+pulp workflow callback add --name <name> --callback-service <service> --type failed
+pulp workflow callback remove --name <name> --callback-service <service> --type failed
+
 # Inspect the individual runs (executions) of workflows
 pulp workflow run list --workflow <name>
 pulp workflow run show --href <href>
@@ -92,3 +99,12 @@ pulp workflow create \
   }'
 ```
 
+## Callbacks
+
+Callbacks run a registered callback service when a workflow reaches a
+lifecycle event: `running`, `completed`, `failed`, or `finished` (any
+non-canceled terminal state). Callback services run executables on the Pulp
+worker host, so only an administrator can add or remove them, with
+`pulpcore-manager add-callback-service` and `remove-callback-service`. The CLI
+can list them and attach them to workflows. `pulp workflow callback add` and
+`remove` need pulp-workflow 0.5.0 or later.
